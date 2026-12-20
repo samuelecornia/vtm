@@ -2,6 +2,7 @@
  * Copyright 2013 Hannes Janetzek
  * Copyright 2016 Andrey Novikov
  * Copyright 2017-2019 Gustl22
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -81,6 +82,12 @@ public class GeometryBuffer {
      * Point p is (x, y, z).
      */
     public int[] index;
+
+    /**
+     * LINE cut out of a longer line: distance along that line to the first point of
+     * each line, set by {@link org.oscim.utils.geom.TileClipper}. Null when not known.
+     */
+    public float[] lineStart;
 
     /**
      * The current index position.
@@ -211,6 +218,7 @@ public class GeometryBuffer {
      * Reset buffer.
      */
     public GeometryBuffer clear() {
+        lineStart = null;
         index[0] = 0;
         indexCurrentPos = 0;
         pointNextPos = 0;
@@ -364,6 +372,10 @@ public class GeometryBuffer {
         for (int i = 0; i < pointNextPos; i += 2) {
             points[i] *= scaleX;
             points[i + 1] *= scaleY;
+        }
+        if (lineStart != null) {
+            for (int i = 0; i < lineStart.length; i++)
+                lineStart[i] *= scaleX;
         }
         return this;
     }

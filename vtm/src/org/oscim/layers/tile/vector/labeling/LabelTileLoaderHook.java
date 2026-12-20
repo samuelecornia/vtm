@@ -132,8 +132,8 @@ public class LabelTileLoaderHook implements TileLoaderThemeHook {
                     if (length < 4)
                         break;
 
-                    WayDecorator.renderSymbol(null, element.points, symbol,
-                            offset, length, ld);
+                    float start = element.lineStart != null ? element.lineStart[i] : 0;
+                    WayDecorator.renderSymbol(element.points, symbol, offset, length, start, ld);
                     offset += length;
                 }
             } else if (element.type == POLY) {
