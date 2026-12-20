@@ -2,6 +2,7 @@
  * Copyright 2012, 2013 Hannes Janetzek
  * Copyright 2016 Bezzu
  * Copyright 2018 Gustl22
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -19,6 +20,8 @@
 package org.oscim.utils.geom;
 
 import org.oscim.core.GeometryBuffer;
+
+import java.util.Arrays;
 
 /**
  * from http://en.wikipedia.org/wiki/Cohen%E2%80%93
@@ -222,10 +225,30 @@ public class LineClipper {
         return mPrevOutcode;
     }
 
+    /**
+     * Distance along the input line to the first point of each line of the last
+     * {@link #clipLine} output (plus the input's own {@link GeometryBuffer#lineStart}).
+     */
+    public float[] lineStart = new float[16];
+
+    private void setLineStart(int line, float length) {
+        if (line >= lineStart.length)
+            lineStart = Arrays.copyOf(lineStart, line * 2);
+        lineStart[line] = length;
+    }
+
+    private static float distance(float x1, float y1, float x2, float y2) {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        return (float) Math.sqrt(dx * dx + dy * dy);
+    }
+
     public int clipLine(GeometryBuffer in, GeometryBuffer out) {
         out.clear();
         int pointPos = 0;
         int numLines = 0;
+        /* the input may hold this clipper's own previous output */
+        float[] inStart = in.lineStart == lineStart ? lineStart.clone() : in.lineStart;
 
         for (int i = 0, n = in.index.length; i < n; i++) {
             int len = in.index[i];
@@ -246,16 +269,20 @@ public class LineClipper {
 
             float x = in.points[inPos++];
             float y = in.points[inPos++];
+            float length = inStart != null ? inStart[i] : 0;
 
             boolean inside = clipStart(x, y);
 
             if (inside) {
                 out.startLine();
                 out.addPoint(x, y);
-                numLines++;
+                setLineStart(numLines++, length);
             }
 
             while (inPos < end) {
+                float prevX = x;
+                float prevY = y;
+
                 /* get the current way point coordinates */
                 x = in.points[inPos++];
                 y = in.points[inPos++];
@@ -274,12 +301,13 @@ public class LineClipper {
                     } else {
                         /* previous was outside */
                         out.startLine();
-                        numLines++;
+                        setLineStart(numLines++, length + distance(prevX, prevY, outX1, outY1));
                         out.addPoint(outX1, outY1);
                         out.addPoint(outX2, outY2);
                     }
                     inside = clipStart(x, y);
                 }
+                length += distance(prevX, prevY, x, y);
             }
             pointPos = end;
         }

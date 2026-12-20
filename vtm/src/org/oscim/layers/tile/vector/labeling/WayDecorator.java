@@ -34,8 +34,25 @@ public final class WayDecorator {
      */
     public static void renderSymbol(LineClipper clipper, float[] coordinates, SymbolStyle symbol,
                                     int pos, int len, LabelTileData ld) {
+        renderSymbol(coordinates, symbol, pos, len, 0, ld);
+    }
+
+    /**
+     * @param start distance of the first point from the start of the line it was cut from,
+     *              so that the step continues across tiles
+     */
+    public static void renderSymbol(float[] coordinates, SymbolStyle symbol,
+                                    int pos, int len, float start, LabelTileData ld) {
         int symbolWidth = symbol.bitmap != null ? symbol.bitmap.getWidth() : symbol.texture.rect.w;
         float skip = symbol.repeatStart;
+        if (start > skip) {
+            // the next symbol of the step at or after start
+            if (!symbol.repeat)
+                return;
+            float step = symbolWidth + symbol.repeatGap;
+            skip += (float) Math.ceil((start - skip) / step) * step;
+        }
+        skip -= start;
 
         // get the first way point coordinates
         float previousX = coordinates[pos + 0];

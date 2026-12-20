@@ -100,11 +100,19 @@ public final class LineTexBucket extends LineBucket {
 
     @Override
     public void addLine(GeometryBuffer geom) {
-        addLine(geom.points, geom.index, -1, false);
+        addLine(geom.points, geom.index, -1, geom.lineStart);
     }
 
     @Override
     void addLine(float[] points, int[] index, int numPoints, boolean closed) {
+        addLine(points, index, numPoints, null);
+    }
+
+    /**
+     * @param lineStart distance of each line from the start of the line it was cut from
+     *                  (pattern continues across tiles), or null
+     */
+    private void addLine(float[] points, int[] index, int numPoints, float[] lineStart) {
 
         if (vertexItems.empty()) {
             /* The additional end vertex to make sure not to read outside
@@ -147,6 +155,8 @@ public final class LineTexBucket extends LineBucket {
 
             /* randomize a bit (must be within range of +/- Short.MAX_VALUE) */
             float lineLength = line.randomOffset ? (x * x + y * y) % 80 : 0;
+            if (lineStart != null)
+                lineLength = (lineStart[i] * COORD_SCALE) % Short.MAX_VALUE;
 
             while (pos < end) {
                 float nx = points[pos++] * COORD_SCALE;

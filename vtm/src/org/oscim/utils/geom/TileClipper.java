@@ -1,5 +1,6 @@
 /*
  * Copyright 2013 Hannes Janetzek
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -85,6 +86,7 @@ public class TileClipper {
             System.arraycopy(out.points, 0, pts, 0, out.pointNextPos);
             geom.indexCurrentPos = out.indexCurrentPos;
             geom.pointNextPos = out.pointNextPos;
+            geom.lineStart = mLineClipper.lineStart;
 
             if ((geom.indexCurrentPos == 0) && (geom.index[0] < 4))
                 return false;
