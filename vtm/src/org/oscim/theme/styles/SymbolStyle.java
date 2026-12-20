@@ -52,6 +52,8 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
     public final int priority;
     /* position in the theme, breaks priority ties (later on top) */
     public final int order;
+    /* display="always": never hidden by collisions */
+    public final boolean displayAlways;
 
     public SymbolStyle(Bitmap bitmap) {
         this(bitmap, null, 0);
@@ -82,6 +84,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
         this.priority = Integer.MAX_VALUE;
         this.order = 0;
+        this.displayAlways = false;
     }
 
     public SymbolStyle(SymbolBuilder<?> b) {
@@ -103,6 +106,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
         this.priority = b.priority;
         this.order = b.order;
+        this.displayAlways = b.displayAlways;
     }
 
     @Override
@@ -146,6 +150,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
         public int priority;
         public int order;
+        public boolean displayAlways;
 
         public SymbolBuilder() {
         }
@@ -170,6 +175,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
             this.priority = other.priority;
             this.order = other.order;
+            this.displayAlways = other.displayAlways;
 
             return self();
         }
@@ -196,6 +202,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
             this.priority = symbol.priority;
             this.order = symbol.order;
+            this.displayAlways = symbol.displayAlways;
 
             return self();
         }
@@ -270,6 +277,11 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
             return self();
         }
 
+        public T displayAlways(boolean displayAlways) {
+            this.displayAlways = displayAlways;
+            return self();
+        }
+
         public T reset() {
             cat = null;
 
@@ -290,6 +302,7 @@ public final class SymbolStyle extends RenderStyle<SymbolStyle> {
 
             priority = Integer.MAX_VALUE;
             order = 0;
+            displayAlways = false;
 
             return self();
         }

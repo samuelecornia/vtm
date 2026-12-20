@@ -70,6 +70,7 @@ public final class WayDecorator {
                         s.set(x, y, symbol.texture, theta, symbol.billboard);
                     s.priority = symbol.priority;
                     s.order = symbol.order;
+                    s.displayAlways = symbol.displayAlways;
                     ld.symbols.push(s);
                 }
 

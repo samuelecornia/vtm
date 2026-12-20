@@ -43,6 +43,7 @@ public class SymbolItem extends Inlist<SymbolItem> {
             it.rotation = 0;
             it.priority = 0;
             it.order = 0;
+            it.displayAlways = false;
             return true;
         }
     };
@@ -58,6 +59,8 @@ public class SymbolItem extends Inlist<SymbolItem> {
     /* drawing order, see SymbolBucket.addSymbol */
     public int priority;
     public int order;
+    /* not hidden by collisions, see LabelPlacement */
+    public boolean displayAlways;
 
     public void set(float x, float y, TextureRegion texture, boolean billboard) {
         set(x, y, texture, 0, billboard);
