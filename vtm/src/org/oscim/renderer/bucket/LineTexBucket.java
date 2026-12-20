@@ -21,6 +21,7 @@
 package org.oscim.renderer.bucket;
 
 import org.oscim.backend.GL;
+import org.oscim.backend.canvas.Paint;
 import org.oscim.core.GeometryBuffer;
 import org.oscim.renderer.*;
 import org.oscim.theme.styles.LineStyle;
@@ -237,7 +238,7 @@ public final class LineTexBucket extends LineBucket {
 
     static class Shader extends GLShader {
         int uMVP, uColor, uWidth, uDy, uBgColor, uMode;
-        int uPatternWidth, uPatternScale;
+        int uPatternWidth, uPatternScale, uPatternLength;
         int aPos0, aPos1, aLen0, aLen1, aFlip;
 
         Shader(String shaderFile) {
@@ -254,6 +255,7 @@ public final class LineTexBucket extends LineBucket {
 
             uPatternWidth = getUniform("u_pwidth");
             uPatternScale = getUniform("u_pscale");
+            uPatternLength = getUniform("u_plen");
 
             aPos0 = getAttrib("a_pos0"); // posX, posY, extrX, extrY
             aPos1 = getAttrib("a_pos1");
@@ -383,7 +385,11 @@ public final class LineTexBucket extends LineBucket {
                 LineTexBucket lb = (LineTexBucket) b;
                 LineStyle line = lb.line.current();
 
-                if (line.dashArray != null || (line.texture != null && !line.fixed))
+                if (line.dashArray != null && line.cap != Paint.Cap.BUTT) {
+                    gl.uniform1i(shader.uMode, line.cap == Paint.Cap.ROUND ? 3 : 4);
+                    /* period in half line widths, see u_pscale and u_width */
+                    gl.uniform1f(shader.uPatternLength, line.stipple * s / ((s + 1) * line.width));
+                } else if (line.dashArray != null || (line.texture != null && !line.fixed))
                     gl.uniform1i(shader.uMode, 2);
                 else if (line.texture != null)
                     gl.uniform1i(shader.uMode, 1);

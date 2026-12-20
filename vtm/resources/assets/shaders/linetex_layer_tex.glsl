@@ -39,12 +39,21 @@ precision highp float;
 uniform vec4 u_color;
 uniform vec4 u_bgcolor;
 uniform float u_pwidth;
+uniform float u_plen;
 varying vec2 v_st;
 uniform sampler2D u_tex;
 uniform int u_mode;
 
 void main() {
-    if (u_mode >= 1) {
+    if (u_mode >= 3) {
+        /* Dash array with round (3) or square (4) caps: the texture holds the distance
+         * to the nearest dash in half periods, u_plen is the period in half line widths */
+        float along = texture2D(u_tex, vec2(v_st.s, 0.5)).a * 0.5 * u_plen;
+        float across = abs(v_st.t);
+        float d = (u_mode == 3) ? length(vec2(along, across)) : max(along, across);
+        float fuzz = fwidth(d);
+        gl_FragColor = u_color * (1.0 - smoothstep(1.0 - fuzz, 1.0 + fuzz, d));
+    } else if (u_mode >= 1) {
         /* Dash array or texture */
         float step = 2.0;
         if (u_mode == 2) { // dashed texture
