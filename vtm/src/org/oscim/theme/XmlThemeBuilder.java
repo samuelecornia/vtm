@@ -9,6 +9,7 @@
  * Copyright 2018 Izumi Kawashima
  * Copyright 2019 Murray Hughes
  * Copyright 2021 eddiemuc
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -636,7 +637,7 @@ public class XmlThemeBuilder {
                 ; // no-op
 
             else if ("dy".equals(name))
-                ; // no-op
+                b.dy = Float.parseFloat(value) * mScale * mStrokeScale * CanvasAdapter.lineScale;
 
             else if ("position".equals(name))
                 ; // no-op
