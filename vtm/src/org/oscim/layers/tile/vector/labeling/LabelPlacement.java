@@ -588,6 +588,7 @@ public class LabelPlacement {
                 s.priority = ti.priority;
                 s.order = ti.order;
                 s.displayAlways = ti.displayAlways;
+                s.scale = ti.scaled ? (float) scale : 1;
                 s.active = (ti.active == mRelabelCnt - 1) ? 1 : 0;
                 s.source = ti;
                 mSymbols.add(s);

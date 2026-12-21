@@ -55,7 +55,8 @@ public final class WayDecorator {
         skip -= start;
 
         // at least 75% of the symbol must fit on the segment, except symbols always shown:
-        // these keep their step also on ways made of short segments
+        // these are the pattern of the line, keep their step also on ways made of short
+        // segments and scale with it between zoom levels
         float fit = symbol.displayAlways ? 0 : symbolWidth * 0.75f;
 
         // get the first way point coordinates
@@ -92,6 +93,7 @@ public final class WayDecorator {
                     s.priority = symbol.priority;
                     s.order = symbol.order;
                     s.displayAlways = symbol.displayAlways;
+                    s.scaled = symbol.displayAlways && symbol.repeat;
                     ld.symbols.push(s);
                 }
 
