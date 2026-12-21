@@ -54,6 +54,10 @@ public final class WayDecorator {
         }
         skip -= start;
 
+        // at least 75% of the symbol must fit on the segment, except symbols always shown:
+        // these keep their step also on ways made of short segments
+        float fit = symbol.displayAlways ? 0 : symbolWidth * 0.75f;
+
         // get the first way point coordinates
         float previousX = coordinates[pos + 0];
         float previousY = coordinates[pos + 1];
@@ -74,9 +78,9 @@ public final class WayDecorator {
             if (symbol.rotate)
                 theta = (float) Math.toDegrees(Math.atan2(diffY, diffX));
 
-            // draw symbols while at least 75% of the symbol fits on the segment
+            // draw symbols while they fit on the segment
             float offset = skip;
-            while (offset + symbolWidth * 0.75f < segmentLength) {
+            while (offset + fit < segmentLength) {
                 float x = previousX + diffX * offset / segmentLength;
                 float y = previousY + diffY * offset / segmentLength;
                 if (x >= 0 && x <= Tile.SIZE && y >= 0 && y <= Tile.SIZE) {
