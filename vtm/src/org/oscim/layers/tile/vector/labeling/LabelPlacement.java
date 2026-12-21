@@ -89,12 +89,15 @@ public class LabelPlacement {
     private int mPlaced;
     private final OBB2D mSymbolBox = new OBB2D();
 
-    /* most important first: lower priority, then later in the theme, then by position */
+    /* most important first: lower priority, then shown in the last update (no blinking while
+     * the map moves), then later in the theme, then by position */
     private static final Comparator<SymbolItem> SYMBOL_ORDER = new Comparator<SymbolItem>() {
         @Override
         public int compare(SymbolItem a, SymbolItem b) {
             if (a.priority != b.priority)
                 return a.priority < b.priority ? -1 : 1;
+            if (a.active != b.active)
+                return a.active > b.active ? -1 : 1;
             if (a.order != b.order)
                 return a.order > b.order ? -1 : 1;
             if (a.y != b.y)
@@ -572,33 +575,36 @@ public class LabelPlacement {
                 if (ti.bitmap == null && ti.texRegion == null)
                     continue;
 
-                int x = (int) ((dx + ti.x) * scale);
-                int y = (int) ((dy + ti.y) * scale);
-
-                if (!isVisible(x, y))
-                    continue;
-
                 SymbolItem s = SymbolItem.pool.get();
                 if (ti.bitmap != null)
                     s.bitmap = ti.bitmap;
                 else
                     s.texRegion = ti.texRegion;
-                s.x = x;
-                s.y = y;
+                /* not rounded: icons that nearly touch would blink while the map moves */
+                s.x = (float) ((dx + ti.x) * scale);
+                s.y = (float) ((dy + ti.y) * scale);
                 s.billboard = ti.billboard;
                 s.rotation = ti.rotation;
                 s.priority = ti.priority;
                 s.order = ti.order;
                 s.displayAlways = ti.displayAlways;
+                s.active = (ti.active == mRelabelCnt - 1) ? 1 : 0;
+                s.source = ti;
                 mSymbols.add(s);
             }
         }
         Collections.sort(mSymbols, SYMBOL_ORDER);
         mPlaced = 0;
         for (SymbolItem s : mSymbols) {
-            if (s.displayAlways || placeSymbol(s, cos, sin))
+            boolean placed = s.displayAlways || placeSymbol(s, cos, sin);
+            if (placed)
+                s.source.active = mRelabelCnt;
+            /* symbols off screen take part, so that nothing changes when they come into view */
+            if (placed && isVisible(s.x, s.y)) {
+                s.x = (int) s.x;
+                s.y = (int) s.y;
                 sl.addSymbol(s);
-            else
+            } else
                 SymbolItem.pool.release(s);
         }
         mSymbols.clear();

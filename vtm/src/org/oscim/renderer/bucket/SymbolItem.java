@@ -44,6 +44,8 @@ public class SymbolItem extends Inlist<SymbolItem> {
             it.priority = 0;
             it.order = 0;
             it.displayAlways = false;
+            it.active = 0;
+            it.source = null;
             return true;
         }
     };
@@ -61,6 +63,10 @@ public class SymbolItem extends Inlist<SymbolItem> {
     public int order;
     /* not hidden by collisions, see LabelPlacement */
     public boolean displayAlways;
+    /* in a tile: last label update that showed this symbol; see LabelPlacement */
+    public int active;
+    /* the symbol of the tile this one was copied from */
+    public SymbolItem source;
 
     public void set(float x, float y, TextureRegion texture, boolean billboard) {
         set(x, y, texture, 0, billboard);
