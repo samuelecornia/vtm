@@ -9,6 +9,7 @@
  * Copyright 2018 Izumi Kawashima
  * Copyright 2019 Murray Hughes
  * Copyright 2021 eddiemuc
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -1322,7 +1323,7 @@ public class XmlThemeBuilder {
                 b.rotate(Boolean.parseBoolean(value));
 
             else if ("display".equals(name))
-                ; // no-op
+                b.displayAlways = "always".equals(value);
 
             else if ("priority".equals(name))
                 ; // no-op

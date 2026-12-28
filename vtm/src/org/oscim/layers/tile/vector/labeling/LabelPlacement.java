@@ -3,6 +3,7 @@
  * Copyright 2016-2019 devemux86
  * Copyright 2018 Gustl22
  * Copyright 2021 blakfast
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -537,6 +538,7 @@ public class LabelPlacement {
                 s.y = y;
                 s.billboard = ti.billboard;
                 s.rotation = ti.rotation;
+                s.scale = ti.scaled ? (float) scale : 1;
                 sl.addSymbol(s);
             }
         }
