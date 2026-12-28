@@ -681,14 +681,16 @@ public class XmlThemeBuilder {
                     System.arraycopy(b.dashArray, 0, newDashArray, b.dashArray.length, b.dashArray.length);
                     b.dashArray = newDashArray;
                 }
-                float period = 0;
-                for (float f : b.dashArray)
-                    period += f;
                 // round or square caps on the dashes only when written
                 if (!hasCap)
                     b.cap = Cap.BUTT;
+                if (b.cap == Cap.BUTT)
+                    b.dashArray = minDash(b.dashArray);
+                float period = 0;
+                for (float f : b.dashArray)
+                    period += f;
                 if (b.cap == Cap.BUTT) {
-                    // Min dash is 1: enlarges the texture, not the period
+                    // Min gap is 1 in the texture: enlarges the texture, not the period
                     float factor = 1;
                     for (float f : b.dashArray) {
                         if (0 < f && f < 1)
@@ -1360,6 +1362,22 @@ public class XmlThemeBuilder {
         validateExists("src", b.src, elementName);
 
         return b;
+    }
+
+    /**
+     * Dashes under 1 px are drawn 1 px long. The rest is taken from the gap that follows, so
+     * that the period stays as written, unless the gap would become shorter than 1 px.
+     */
+    static float[] minDash(float[] dashArray) {
+        float[] dashes = dashArray.clone();
+        for (int i = 0; i < dashes.length; i += 2) {
+            float dash = dashes[i], gap = dashes[i + 1];
+            if (0 < dash && dash < 1) {
+                dashes[i] = 1;
+                dashes[i + 1] = Math.max(Math.min(gap, 1), gap - (1 - dash));
+            }
+        }
+        return dashes;
     }
 
     /**
