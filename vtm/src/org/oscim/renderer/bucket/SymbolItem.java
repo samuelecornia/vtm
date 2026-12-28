@@ -43,6 +43,8 @@ public class SymbolItem extends Inlist<SymbolItem> {
             it.rotation = 0;
             it.priority = 0;
             it.order = 0;
+            it.scaled = false;
+            it.scale = 1;
             return true;
         }
     };
@@ -58,6 +60,10 @@ public class SymbolItem extends Inlist<SymbolItem> {
     /* drawing order, see SymbolBucket.addSymbol */
     public int priority;
     public int order;
+    /* in a tile: size follows the map between zoom levels, as the distance to the next symbol does */
+    public boolean scaled;
+    /* size on screen; the same for all items with one bitmap */
+    public float scale = 1;
 
     public void set(float x, float y, TextureRegion texture, boolean billboard) {
         set(x, y, texture, 0, billboard);

@@ -34,17 +34,19 @@ public final class WayDecorator {
      */
     public static void renderSymbol(LineClipper clipper, float[] coordinates, SymbolStyle symbol,
                                     int pos, int len, LabelTileData ld) {
-        int skipPixels = (int) symbol.repeatStart;
+        int symbolWidth = symbol.bitmap != null ? symbol.bitmap.getWidth() : symbol.texture.rect.w;
+        float skip = symbol.repeatStart;
+
+        // at least 75% of the symbol must fit on the segment, except symbols always shown:
+        // these are the pattern of the line, keep their step also on ways made of short
+        // segments and scale with it between zoom levels
+        float fit = symbol.displayAlways ? 0 : symbolWidth * 0.75f;
 
         // get the first way point coordinates
         float previousX = coordinates[pos + 0];
         float previousY = coordinates[pos + 1];
 
         // draw the symbol on each way segment
-        float segmentLengthRemaining;
-        float segmentSkipPercentage;
-        float theta = 0;
-
         for (int i = pos; i < pos + len - 2; i += 2) {
             // get the current way point coordinates
             float currentX = coordinates[i + 2];
@@ -53,24 +55,18 @@ public final class WayDecorator {
             // calculate the length of the current segment (Euclidean distance)
             float diffX = currentX - previousX;
             float diffY = currentY - previousY;
-            double segmentLengthInPixel = Math.sqrt(diffX * diffX + diffY * diffY);
-            segmentLengthRemaining = (float) segmentLengthInPixel;
+            float segmentLength = (float) Math.sqrt(diffX * diffX + diffY * diffY);
 
-            while (segmentLengthRemaining - skipPixels > symbol.repeatStart) {
-                // calculate the percentage of the current segment to skip
-                segmentSkipPercentage = skipPixels / segmentLengthRemaining;
+            // if we do not rotate theta will be 0, which is correct
+            float theta = 0;
+            if (symbol.rotate)
+                theta = (float) Math.toDegrees(Math.atan2(diffY, diffX));
 
-                // move the previous point forward towards the current point
-                previousX += diffX * segmentSkipPercentage;
-                previousY += diffY * segmentSkipPercentage;
-
-                if (symbol.rotate) {
-                    // if we do not rotate theta will be 0, which is correct
-                    theta = (float) Math.toDegrees(Math.atan2(currentY - previousY, currentX - previousX));
-                }
-
-                float x = previousX;
-                float y = previousY;
+            // draw symbols while they fit on the segment
+            float offset = skip;
+            while (offset + fit < segmentLength) {
+                float x = previousX + diffX * offset / segmentLength;
+                float y = previousY + diffY * offset / segmentLength;
                 if (x >= 0 && x <= Tile.SIZE && y >= 0 && y <= Tile.SIZE) {
                     SymbolItem s = SymbolItem.pool.get();
                     if (symbol.bitmap != null)
@@ -79,29 +75,20 @@ public final class WayDecorator {
                         s.set(x, y, symbol.texture, theta, symbol.billboard);
                     s.priority = symbol.priority;
                     s.order = symbol.order;
+                    s.scaled = symbol.displayAlways && symbol.repeat;
                     ld.symbols.push(s);
                 }
 
                 // check if the symbol should only be rendered once
-                if (!symbol.repeat) {
+                if (!symbol.repeat)
                     return;
-                }
 
-                // recalculate the distances
-                diffX = currentX - previousX;
-                diffY = currentY - previousY;
-
-                // recalculate the remaining length of the current segment
-                segmentLengthRemaining -= skipPixels;
-
-                // set the amount of pixels to skip before repeating the symbol
-                skipPixels = (int) symbol.repeatGap;
+                // the next symbol one symbol width and the gap further
+                offset += symbolWidth + symbol.repeatGap;
             }
 
-            skipPixels -= segmentLengthRemaining;
-            if (skipPixels < symbol.repeatStart) {
-                skipPixels = (int) symbol.repeatStart;
-            }
+            // carry the rest of the step into the next segment
+            skip = Math.max(0, offset - segmentLength);
 
             // set the previous way point coordinates for the next loop
             previousX = currentX;

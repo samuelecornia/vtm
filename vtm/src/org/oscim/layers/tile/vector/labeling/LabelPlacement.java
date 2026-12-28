@@ -541,6 +541,7 @@ public class LabelPlacement {
                 s.rotation = ti.rotation;
                 s.priority = ti.priority;
                 s.order = ti.order;
+                s.scale = ti.scaled ? (float) scale : 1;
                 sl.addSymbol(s);
             }
         }
