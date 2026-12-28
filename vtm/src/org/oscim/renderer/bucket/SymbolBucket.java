@@ -2,6 +2,7 @@
  * Copyright 2012 Hannes Janetzek
  * Copyright 2016-2017 devemux86
  * Copyright 2017 Longri
+ * Copyright 2026 Samuele Cornia
  *
  * This file is part of the OpenScienceMap project (http://www.opensciencemap.org).
  *
@@ -137,6 +138,10 @@ public final class SymbolBucket extends TextureBucket {
             short u2 = (short) (COORD_SCALE * (x + width));
             short v2 = (short) (COORD_SCALE * (y + height));
 
+            /* size on screen */
+            float w = width * it.scale;
+            float h = height * it.scale;
+
             PointF prevOffset = null;
             short x1 = 0, y1 = 0, x2 = 0, y2 = 0;
             float minX, minY, maxX, maxY;
@@ -153,19 +158,19 @@ public final class SymbolBucket extends TextureBucket {
                     if (it == prev || it.offset != prevOffset) {
                         prevOffset = it.offset;
                         if (it.offset == null) {
-                            float hw = width / 2f;
-                            float hh = height / 2f;
+                            float hw = w / 2f;
+                            float hh = h / 2f;
 
                             x1 = (short) (COORD_SCALE * (-hw));
                             x2 = (short) (COORD_SCALE * (hw));
                             y1 = (short) (COORD_SCALE * (hh));
                             y2 = (short) (COORD_SCALE * (-hh));
                         } else {
-                            float hw = (float) (it.offset.x * width);
-                            float hh = (float) (it.offset.y * height);
+                            float hw = (float) (it.offset.x * w);
+                            float hh = (float) (it.offset.y * h);
                             x1 = (short) (COORD_SCALE * (-hw));
-                            x2 = (short) (COORD_SCALE * (width - hw));
-                            y1 = (short) (COORD_SCALE * (height - hh));
+                            x2 = (short) (COORD_SCALE * (w - hw));
+                            y1 = (short) (COORD_SCALE * (h - hh));
                             y2 = (short) (COORD_SCALE * (-hh));
                         }
                     }
@@ -192,12 +197,12 @@ public final class SymbolBucket extends TextureBucket {
                         offsetX = 0;
                         offsetY = 0;
                     } else {
-                        offsetX = (short) (((width / 2f) - (it.offset.x * width)) * COORD_SCALE);
-                        offsetY = (short) (((height / 2f) - (it.offset.y * height)) * COORD_SCALE);
+                        offsetX = (short) (((w / 2f) - (it.offset.x * w)) * COORD_SCALE);
+                        offsetY = (short) (((h / 2f) - (it.offset.y * h)) * COORD_SCALE);
                     }
 
-                    float hw = width / 2f;
-                    float hh = height / 2f;
+                    float hw = w / 2f;
+                    float hh = h / 2f;
 
                     minX = (COORD_SCALE * (-hw));
                     maxX = (COORD_SCALE * (hw));
