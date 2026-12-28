@@ -177,6 +177,7 @@ public class LabelTileLoaderHook implements TileLoaderThemeHook {
                     it.set(x, y, symbol.texture, true);
                 it.priority = symbol.priority;
                 it.order = symbol.order;
+                it.displayAlways = symbol.displayAlways;
                 ld.symbols.push(it);
             } else if (element.type == POINT) {
                 for (int i = 0, n = element.getNumPoints(); i < n; i++) {
@@ -189,6 +190,7 @@ public class LabelTileLoaderHook implements TileLoaderThemeHook {
                         it.set(p.x, p.y, symbol.texture, true);
                     it.priority = symbol.priority;
                     it.order = symbol.order;
+                    it.displayAlways = symbol.displayAlways;
                     ld.symbols.push(it);
                 }
             }

@@ -1259,6 +1259,8 @@ public class XmlThemeBuilder {
         }
 
         SymbolBuilder<?> b = createSymbol(qName, ps);
+        if (!isStyle && "never".equals(getStringAttribute("display")))
+            return;
         if (isStyle) {
             log.fine("put style " + b.style);
             mSymbolStyles.put(b.style, SymbolStyle.builder().from(b));
@@ -1326,10 +1328,11 @@ public class XmlThemeBuilder {
             else if ("rotate".equals(name))
                 b.rotate(Boolean.parseBoolean(value));
 
-            else if ("display".equals(name))
+            else if ("display".equals(name)) {
+                // Mapsforge: always, ifspace (default), never (see handleSymbolElement), order
                 b.displayAlways = "always".equals(value);
 
-            else if ("priority".equals(name)) {
+            } else if ("priority".equals(name)) {
                 b.priority = Integer.parseInt(value);
 
                 if (mTheme.isMapsforgeTheme()) {

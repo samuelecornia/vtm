@@ -36,6 +36,10 @@ import org.oscim.utils.FastMath;
 import org.oscim.utils.Parameters;
 import org.oscim.utils.geom.OBB2D;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -78,6 +82,29 @@ public class LabelPlacement {
 
     /* Zoom level of current tiles (initial value doesn't matter) */
     private Integer mZoom = Viewport.MIN_ZOOM_LEVEL;
+
+    /* symbols of the current update, and the boxes of those placed (x, y, half width, half height on screen) */
+    private final ArrayList<SymbolItem> mSymbols = new ArrayList<>();
+    private float[] mPlacedBoxes = new float[4 * 64];
+    private int mPlaced;
+    private final OBB2D mSymbolBox = new OBB2D();
+
+    /* most important first: lower priority, then shown in the last update (no blinking while
+     * the map moves), then later in the theme, then by position */
+    private static final Comparator<SymbolItem> SYMBOL_ORDER = new Comparator<SymbolItem>() {
+        @Override
+        public int compare(SymbolItem a, SymbolItem b) {
+            if (a.priority != b.priority)
+                return a.priority < b.priority ? -1 : 1;
+            if (a.active != b.active)
+                return a.active > b.active ? -1 : 1;
+            if (a.order != b.order)
+                return a.order > b.order ? -1 : 1;
+            if (a.y != b.y)
+                return a.y > b.y ? -1 : 1;
+            return Float.compare(b.x, a.x);
+        }
+    };
 
     public LabelPlacement(Map map, TileRenderer tileRenderer, ZoomLimiter zoomLimiter) {
         mMap = map;
@@ -138,6 +165,58 @@ public class LabelPlacement {
             o = (Label) o.next;
         }
         return 0;
+    }
+
+    /**
+     * @return false when the symbol overlaps a symbol already placed or a more important label;
+     * otherwise removes the less important labels it overlaps and keeps its box.
+     */
+    private boolean placeSymbol(SymbolItem s, float cos, float sin) {
+        float w, h;
+        if (s.bitmap != null) {
+            w = s.bitmap.getWidth();
+            h = s.bitmap.getHeight();
+        } else {
+            w = s.texRegion.rect.w;
+            h = s.texRegion.rect.h;
+        }
+        /* symbols stay upright on screen: compare boxes in screen axes */
+        float sx = s.x * cos - s.y * sin;
+        float sy = s.x * sin + s.y * cos;
+        float hw = w / 2, hh = h / 2;
+        for (int i = 0; i < mPlaced * 4; i += 4) {
+            if (Math.abs(sx - mPlacedBoxes[i]) < hw + mPlacedBoxes[i + 2]
+                    && Math.abs(sy - mPlacedBoxes[i + 1]) < hh + mPlacedBoxes[i + 3])
+                return false;
+        }
+
+        mSymbolBox.setNormalized(s.x, s.y, cos, -sin, w, h, 0);
+        for (Label o = mLabels; o != null; o = (Label) o.next) {
+            if (o.text.priority < s.priority && overlapsLabel(s, o))
+                return false;
+        }
+        for (Label o = mLabels; o != null; ) {
+            if (overlapsLabel(s, o))
+                o = removeLabel(o);
+            else
+                o = (Label) o.next;
+        }
+
+        if (mPlacedBoxes.length < (mPlaced + 1) * 4)
+            mPlacedBoxes = Arrays.copyOf(mPlacedBoxes, mPlacedBoxes.length * 2);
+        int i = mPlaced++ * 4;
+        mPlacedBoxes[i] = sx;
+        mPlacedBoxes[i + 1] = sy;
+        mPlacedBoxes[i + 2] = hw;
+        mPlacedBoxes[i + 3] = hh;
+        return true;
+    }
+
+    /* a caption at the symbol's own point is its name: no collision */
+    private boolean overlapsLabel(SymbolItem s, Label o) {
+        if (o.text.caption && Math.abs(o.x - s.x) < 1 && Math.abs(o.y - s.y) < 1)
+            return false;
+        return mSymbolBox.overlaps(o.bbox);
     }
 
     private boolean isVisible(float x, float y) {
@@ -476,6 +555,61 @@ public class LabelPlacement {
             l = addNodeLabels(t, l, dx, dy, scale, cos, sin);
         }
 
+        /* add symbol items, most important first: each one only where it does not overlap
+         * a symbol already placed or a more important label (as Mapsforge; display="always"
+         * symbols do not collide). Labels it overlaps that are less important are removed. */
+        for (int i = 0; i < cnt; i++) {
+            MapTile t = tiles[i];
+            if (!t.state(READY | NEW_DATA))
+                continue;
+
+            float dx = (float) (t.tileX * Tile.SIZE - tileX);
+            float dy = (float) (t.tileY * Tile.SIZE - tileY);
+            dx = flipLongitude(dx, maxx);
+
+            LabelTileData ld = getLabels(t);
+            if (ld == null)
+                continue;
+
+            for (SymbolItem ti : ld.symbols) {
+                if (ti.bitmap == null && ti.texRegion == null)
+                    continue;
+
+                SymbolItem s = SymbolItem.pool.get();
+                if (ti.bitmap != null)
+                    s.bitmap = ti.bitmap;
+                else
+                    s.texRegion = ti.texRegion;
+                /* not rounded: icons that nearly touch would blink while the map moves */
+                s.x = (float) ((dx + ti.x) * scale);
+                s.y = (float) ((dy + ti.y) * scale);
+                s.billboard = ti.billboard;
+                s.rotation = ti.rotation;
+                s.priority = ti.priority;
+                s.order = ti.order;
+                s.displayAlways = ti.displayAlways;
+                s.scale = ti.scaled ? (float) scale : 1;
+                s.active = (ti.active == mRelabelCnt - 1) ? 1 : 0;
+                s.source = ti;
+                mSymbols.add(s);
+            }
+        }
+        Collections.sort(mSymbols, SYMBOL_ORDER);
+        mPlaced = 0;
+        for (SymbolItem s : mSymbols) {
+            boolean placed = s.displayAlways || placeSymbol(s, cos, sin);
+            if (placed)
+                s.source.active = mRelabelCnt;
+            /* symbols off screen take part, so that nothing changes when they come into view */
+            if (placed && isVisible(s.x, s.y)) {
+                s.x = (int) s.x;
+                s.y = (int) s.y;
+                sl.addSymbol(s);
+            } else
+                SymbolItem.pool.release(s);
+        }
+        mSymbols.clear();
+
         for (Label ti = mLabels; ti != null; ti = (Label) ti.next) {
             /* add caption symbols */
             if (ti.text.caption) {
@@ -503,46 +637,6 @@ public class LabelPlacement {
                 tmp = ti.y1;
                 ti.y1 = ti.y2;
                 ti.y2 = tmp;
-            }
-        }
-
-        /* add symbol items */
-        for (int i = 0; i < cnt; i++) {
-            MapTile t = tiles[i];
-            if (!t.state(READY | NEW_DATA))
-                continue;
-
-            float dx = (float) (t.tileX * Tile.SIZE - tileX);
-            float dy = (float) (t.tileY * Tile.SIZE - tileY);
-            dx = flipLongitude(dx, maxx);
-
-            LabelTileData ld = getLabels(t);
-            if (ld == null)
-                continue;
-
-            for (SymbolItem ti : ld.symbols) {
-                if (ti.bitmap == null && ti.texRegion == null)
-                    continue;
-
-                int x = (int) ((dx + ti.x) * scale);
-                int y = (int) ((dy + ti.y) * scale);
-
-                if (!isVisible(x, y))
-                    continue;
-
-                SymbolItem s = SymbolItem.pool.get();
-                if (ti.bitmap != null)
-                    s.bitmap = ti.bitmap;
-                else
-                    s.texRegion = ti.texRegion;
-                s.x = x;
-                s.y = y;
-                s.billboard = ti.billboard;
-                s.rotation = ti.rotation;
-                s.priority = ti.priority;
-                s.order = ti.order;
-                s.scale = ti.scaled ? (float) scale : 1;
-                sl.addSymbol(s);
             }
         }
 
