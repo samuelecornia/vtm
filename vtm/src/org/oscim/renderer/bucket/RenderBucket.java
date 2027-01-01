@@ -42,6 +42,11 @@ public abstract class RenderBucket extends Inlist<RenderBucket> {
     int level;
 
     /**
+     * Drawn above the hillshading element of the theme.
+     */
+    public boolean aboveHillshading;
+
+    /**
      * Number of vertices for this layer.
      */
     protected int numVertices;

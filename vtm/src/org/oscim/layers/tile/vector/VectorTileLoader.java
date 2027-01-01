@@ -210,6 +210,10 @@ public class VectorTileLoader extends TileLoader implements RenderStyle.Callback
         clearState();
     }
 
+    private boolean isAboveHillshading(int level) {
+        return getValidLayer(mElement.layer) * renderTheme.getLevels() + level > renderTheme.getHillshadingLevel();
+    }
+
     protected void renderWay(RenderStyle[] style) {
         if (style == null)
             return;
@@ -252,6 +256,7 @@ public class VectorTileLoader extends TileLoader implements RenderStyle.Callback
             //        lb = mBuckets.getLineTexBucket(nLevel);
 
             LineBucket lb = mBuckets.getLineBucket(nLevel);
+            lb.aboveHillshading = isAboveHillshading(level);
 
             if (lb.line == null) {
                 lb.line = line;
@@ -272,6 +277,7 @@ public class VectorTileLoader extends TileLoader implements RenderStyle.Callback
 
         } else {
             LineTexBucket lb = mBuckets.getLineTexBucket(nLevel);
+            lb.aboveHillshading = isAboveHillshading(level);
 
             if (lb.line == null) {
                 lb.line = line;
@@ -312,10 +318,12 @@ public class VectorTileLoader extends TileLoader implements RenderStyle.Callback
         if (USE_MESH_POLY || area.mesh || mesh) {
             MeshBucket mb = mBuckets.getMeshBucket(nLevel);
             mb.area = area;
+            mb.aboveHillshading = isAboveHillshading(level);
             mb.addMesh(mElement);
         } else {
             PolygonBucket pb = mBuckets.getPolygonBucket(nLevel);
             pb.area = area;
+            pb.aboveHillshading = isAboveHillshading(level);
             pb.addPolygon(mElement.points, mElement.index);
         }
     }
@@ -335,6 +343,7 @@ public class VectorTileLoader extends TileLoader implements RenderStyle.Callback
         int nLevel = mCurBucket + level;
         CircleBucket cb = mBuckets.getCircleBucket(nLevel);
         cb.circle = circle;
+        cb.aboveHillshading = isAboveHillshading(level);
         cb.addCircle(mElement);
     }
 

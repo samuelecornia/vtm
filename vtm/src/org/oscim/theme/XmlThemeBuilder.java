@@ -167,6 +167,9 @@ public class XmlThemeBuilder {
     private TextureAtlas mTextureAtlas;
 
     int mLevels = 0;
+    private int mHillshadingLayer;
+    private int mHillshadingLevel = -1;
+    private boolean mHillshadingFound;
     int mMapBackground = 0xffffffff;
     int mMapBackgroundOutside = 0xffffffff;
     private float mStrokeScale = 1;
@@ -226,6 +229,10 @@ public class XmlThemeBuilder {
             rules[i] = mRulesList.get(i).onComplete(mTheme.isMapsforgeTheme() ? new int[1] : null);
 
         mRenderTheme = createTheme(rules);
+        if (mHillshadingLevel != -1)
+            mRenderTheme.setHillshadingLevel(mHillshadingLayer * mLevels + mHillshadingLevel);
+        else if (mHillshadingFound)
+            mRenderTheme.setHillshadingVisible(false);
 
         mRulesList.clear();
         mStyles.clear();
@@ -404,7 +411,7 @@ public class XmlThemeBuilder {
 
             } else if ("hillshading".equals(qName)) {
                 checkState(qName, Element.RULE);
-                // no-op
+                handleHillshading();
 
             } else {
                 log.severe("unknown element: " + qName);
@@ -1484,6 +1491,34 @@ public class XmlThemeBuilder {
             }
         }
         return null;
+    }
+
+    /**
+     * Adapted from Mapsforge RenderThemeHandler.
+     */
+    private void handleHillshading() {
+        String cat = null;
+        int layer = 5;
+
+        int n = mPullParser.getAttributeCount();
+        for (int i = 0; i < n; i++) {
+            String name = mPullParser.getAttributeName(i);
+            String value = mPullParser.getAttributeValue(i);
+
+            if ("cat".equals(name))
+                cat = value;
+            else if ("layer".equals(name)) {
+                layer = Integer.parseInt(value);
+                validateNonNegative("layer", layer);
+            }
+        }
+
+        mHillshadingFound = true;
+        int level = mLevels++;
+        if (mHillshadingLevel == -1 && (mCategories == null || cat == null || mCategories.contains(cat))) {
+            mHillshadingLayer = layer;
+            mHillshadingLevel = level;
+        }
     }
 
     /**

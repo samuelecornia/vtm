@@ -186,9 +186,14 @@ public class VectorTileRenderer extends TileRenderer {
         buckets.bind();
 
         PolygonBucket.Renderer.clip(mClipMVP, mClipMode);
+        drawBuckets(buckets.get(), buckets, v, scale, zoomDiv);
+        drawFade(tile, v, proxyLevel);
+    }
+
+    protected void drawBuckets(RenderBucket b, RenderBuckets buckets, GLViewport v, float scale, float zoomDiv) {
         boolean first = true;
 
-        for (RenderBucket b = buckets.get(); b != null; ) {
+        while (b != null) {
             switch (b.type) {
                 case POLYGON:
                     b = PolygonBucket.Renderer.draw(b, v, zoomDiv, first);
@@ -224,7 +229,9 @@ public class VectorTileRenderer extends TileRenderer {
             /* make sure buffers are bound again */
             buckets.bind();
         }
+    }
 
+    private void drawFade(MapTile tile, GLViewport v, int proxyLevel) {
         if (debugOverdraw) {
             if (tile.zoomLevel > v.pos.zoomLevel)
                 PolygonBucket.Renderer.drawOver(mClipMVP, Color.BLUE, 0.5f);

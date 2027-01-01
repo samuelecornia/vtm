@@ -45,6 +45,8 @@ public class RenderTheme implements IRenderTheme {
     private final int mMapBackgroundOutside;
 
     private final int mLevels;
+    private int mHillshadingLevel = Integer.MAX_VALUE;
+    private boolean mHillshadingVisible = true;
     private final Rule[] mRules;
     private final boolean mMapsforgeTheme;
 
@@ -131,6 +133,24 @@ public class RenderTheme implements IRenderTheme {
     @Override
     public int getLevels() {
         return mLevels;
+    }
+
+    @Override
+    public int getHillshadingLevel() {
+        return mHillshadingLevel;
+    }
+
+    void setHillshadingLevel(int level) {
+        mHillshadingLevel = level;
+    }
+
+    @Override
+    public boolean isHillshadingVisible() {
+        return mHillshadingVisible;
+    }
+
+    void setHillshadingVisible(boolean visible) {
+        mHillshadingVisible = visible;
     }
 
     @Override

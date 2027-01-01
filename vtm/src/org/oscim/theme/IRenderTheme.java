@@ -47,6 +47,22 @@ public interface IRenderTheme {
     int getLevels();
 
     /**
+     * @return the drawing level of the hillshading element, counted over all layers,
+     * or {@link Integer#MAX_VALUE} if this RenderTheme has none.
+     */
+    default int getHillshadingLevel() {
+        return Integer.MAX_VALUE;
+    }
+
+    /**
+     * @return false if the hillshading element is switched off in the style menu,
+     * the hillshading layer should then be hidden.
+     */
+    default boolean isHillshadingVisible() {
+        return true;
+    }
+
+    /**
      * @return the map background color of this RenderTheme.
      */
     int getMapBackground();
